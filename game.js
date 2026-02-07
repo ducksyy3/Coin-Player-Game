@@ -1,202 +1,226 @@
- // =====================
- // GAME STATE
- // =====================
- let gameState = "menu";
- let score = 0;
+// =====================
+// GAME STATE
+// =====================
+let gameState = "menu";
+let score = 0;
 
- // =====================
- // SETTINGS
- // =====================
- let settings = {
-   speed: 0.4,
-   friction: 0.9,
-   smoothMovement: true,
-   invertControls: false
- };
+// =====================
+// SETTINGS
+// =====================
+let settings = {
+  speed: 0.4,
+  friction: 0.9,
+  smoothMovement: true,
+  invertControls: false
+};
 
- // =====================
- // DOM
- // =====================
- const canvas = document.getElementById("gameCanvas");
- const ctx = canvas.getContext("2d");
+// =====================
+// AUDIO
+// =====================
+const menuMusic = new Audio("game_1.mp3");
+const gameMusic = new Audio("game_2.mp3");
 
- const mainMenu = document.getElementById("mainMenu");
- const settingsMenu = document.getElementById("settingsMenu");
+menuMusic.loop = true;
+gameMusic.loop = true;
 
- const playBtn = document.getElementById("playBtn");
- const settingsBtn = document.getElementById("settingsBtn");
- const backBtn = document.getElementById("backBtn");
+menuMusic.volume = 0.5;
+gameMusic.volume = 0.5;
 
- const speedSlider = document.getElementById("speedSlider");
- const glideSlider = document.getElementById("glideSlider");
- const smoothToggle = document.getElementById("smoothToggle");
- const invertToggle = document.getElementById("invertToggle");
+// Browser autoplay fix
+window.addEventListener("click", () => {
+  if (menuMusic.paused && gameState === "menu") {
+    menuMusic.play().catch(() => {});
+  }
+}, { once: true });
 
- const scoreText = document.getElementById("scoreText");
+// =====================
+// DOM
+// =====================
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
 
- // =====================
- // PLAYER
- // =====================
- let x = 100;
- let y = 100;
- let vx = 0;
- let vy = 0;
- const size = 30;
+const mainMenu = document.getElementById("mainMenu");
+const settingsMenu = document.getElementById("settingsMenu");
+const tutorialMenu = document.getElementById("tutorialMenu");
 
- // =====================
- // COINS
- // =====================
- let coins = [];
+const playBtn = document.getElementById("playBtn");
+const settingsBtn = document.getElementById("settingsBtn");
+const tutorialBtn = document.getElementById("tutorialBtn");
+const backBtn = document.getElementById("backBtn");
+const tutorialBackBtn = document.getElementById("tutorialBackBtn");
 
- function spawnCoins(amount = 5) {
-   coins = [];
-   for (let i = 0; i < amount; i++) {
-     coins.push({
-       x: Math.random() * (canvas.width - 20),
-       y: Math.random() * (canvas.height - 20),
-       size: 15
-     });
-   }
- }
+const speedSlider = document.getElementById("speedSlider");
+const glideSlider = document.getElementById("glideSlider");
+const smoothToggle = document.getElementById("smoothToggle");
+const invertToggle = document.getElementById("invertToggle");
 
- // =====================
- // INPUT
- // =====================
- let keys = {};
+const scoreText = document.getElementById("scoreText");
 
- window.addEventListener("keydown", e => {
-   keys[e.key.toLowerCase()] = true;
+// =====================
+// PLAYER
+// =====================
+let x = 100, y = 100;
+let vx = 0, vy = 0;
+const size = 30;
 
-   if (e.key === "Escape" && gameState === "game") {
-     gameState = "menu";
-     canvas.style.display = "none";
-     mainMenu.style.display = "block";
-   }
- });
+// =====================
+// COINS
+// =====================
+let coins = [];
 
- window.addEventListener("keyup", e => {
-   keys[e.key.toLowerCase()] = false;
- });
+function spawnCoins(amount = 5) {
+  coins = [];
+  for (let i = 0; i < amount; i++) {
+    coins.push({
+      x: Math.random() * (canvas.width - 20),
+      y: Math.random() * (canvas.height - 20),
+      size: 15
+    });
+  }
+}
 
- // =====================
- // MENU BUTTONS
- // =====================
- playBtn.onclick = () => {
-   gameState = "game";
-   mainMenu.style.display = "none";
-   canvas.style.display = "block";
-   spawnCoins();
-   requestAnimationFrame(gameLoop);
- };
+// =====================
+// INPUT
+// =====================
+let keys = {};
 
- settingsBtn.onclick = () => {
-   gameState = "settings";
-   mainMenu.style.display = "none";
-   settingsMenu.style.display = "block";
- };
+window.addEventListener("keydown", e => {
+  keys[e.key.toLowerCase()] = true;
 
- backBtn.onclick = () => {
-   gameState = "menu";
-   settingsMenu.style.display = "none";
-   mainMenu.style.display = "block";
- };
+  if (e.key === "Escape" && gameState === "game") {
+    switchToMenu();
+  }
+});
 
- // =====================
- // SETTINGS CONTROLS
- // =====================
- speedSlider.value = settings.speed;
- glideSlider.value = settings.friction;
- smoothToggle.checked = settings.smoothMovement;
- invertToggle.checked = settings.invertControls;
+window.addEventListener("keyup", e => {
+  keys[e.key.toLowerCase()] = false;
+});
 
- speedSlider.oninput = () => {
-   settings.speed = parseFloat(speedSlider.value);
- };
+// =====================
+// MENU LOGIC
+// =====================
+function switchToMenu() {
+  gameState = "menu";
 
- glideSlider.oninput = () => {
-   settings.friction = parseFloat(glideSlider.value);
- };
+  gameMusic.pause();
+  gameMusic.currentTime = 0;
+  menuMusic.play().catch(() => {});
 
- smoothToggle.onchange = () => {
-   settings.smoothMovement = smoothToggle.checked;
- };
+  canvas.style.display = "none";
+  settingsMenu.style.display = "none";
+  tutorialMenu.style.display = "none";
+  mainMenu.style.display = "block";
+}
 
- invertToggle.onchange = () => {
-   settings.invertControls = invertToggle.checked;
- };
+playBtn.onclick = () => {
+  gameState = "game";
 
- // =====================
- // GAME LOOP
- // =====================
- function gameLoop() {
-   if (gameState !== "game") return;
+  mainMenu.style.display = "none";
+  settingsMenu.style.display = "none";
+  tutorialMenu.style.display = "none";
+  canvas.style.display = "block";
 
-   // INPUT
-   let dx = 0;
-   let dy = 0;
+  menuMusic.pause();
+  menuMusic.currentTime = 0;
+  gameMusic.play().catch(() => {});
 
-   if (keys["a"] || keys["arrowleft"]) dx--;
-   if (keys["d"] || keys["arrowright"]) dx++;
-   if (keys["w"] || keys["arrowup"]) dy--;
-   if (keys["s"] || keys["arrowdown"]) dy++;
+  spawnCoins();
+  requestAnimationFrame(gameLoop);
+};
 
-   if (settings.invertControls) {
-     dx *= -1;
-     dy *= -1;
-   }
+settingsBtn.onclick = () => {
+  gameState = "settings";
+  mainMenu.style.display = "none";
+  settingsMenu.style.display = "block";
+};
 
-   vx += dx * settings.speed;
-   vy += dy * settings.speed;
+tutorialBtn.onclick = () => {
+  gameState = "tutorial";
+  mainMenu.style.display = "none";
+  tutorialMenu.style.display = "block";
+};
 
-   // MOVE
-   x += vx;
-   y += vy;
+backBtn.onclick = switchToMenu;
+tutorialBackBtn.onclick = switchToMenu;
 
-   // SMOOTH / NO SMOOTH
-   if (settings.smoothMovement) {
-     vx *= settings.friction;
-     vy *= settings.friction;
-   } else {
-     if (!dx) vx = 0;
-     if (!dy) vy = 0;
-   }
+// =====================
+// SETTINGS CONTROLS
+// =====================
+speedSlider.value = settings.speed;
+glideSlider.value = settings.friction;
+smoothToggle.checked = settings.smoothMovement;
+invertToggle.checked = settings.invertControls;
 
-   // WALLS
-   x = Math.max(0, Math.min(canvas.width - size, x));
-   y = Math.max(0, Math.min(canvas.height - size, y));
+speedSlider.oninput = () => settings.speed = parseFloat(speedSlider.value);
+glideSlider.oninput = () => settings.friction = parseFloat(glideSlider.value);
+smoothToggle.onchange = () => settings.smoothMovement = smoothToggle.checked;
+invertToggle.onchange = () => settings.invertControls = invertToggle.checked;
 
-   // DRAW
-   ctx.clearRect(0, 0, canvas.width, canvas.height);
+// =====================
+// GAME LOOP
+// =====================
+function gameLoop() {
+  if (gameState !== "game") return;
 
-   // PLAYER
-   ctx.fillStyle = "green";
-   ctx.fillRect(x, y, size, size);
+  let dx = 0, dy = 0;
 
-   // COINS
-   ctx.fillStyle = "gold";
-   for (let i = coins.length - 1; i >= 0; i--) {
-     const c = coins[i];
+  if (keys["a"] || keys["arrowleft"]) dx--;
+  if (keys["d"] || keys["arrowright"]) dx++;
+  if (keys["w"] || keys["arrowup"]) dy--;
+  if (keys["s"] || keys["arrowdown"]) dy++;
 
-     ctx.beginPath();
-     ctx.arc(c.x, c.y, c.size, 0, Math.PI * 2);
-     ctx.fill();
+  if (settings.invertControls) {
+    dx *= -1;
+    dy *= -1;
+  }
 
-     if (
-       x < c.x + c.size &&
-       x + size > c.x &&
-       y < c.y + c.size &&
-       y + size > c.y
-     ) {
-       coins.splice(i, 1);
-       score++;
-       scoreText.textContent = "Score: " + score;
-     }
-   }
+  vx += dx * settings.speed;
+  vy += dy * settings.speed;
 
-   // RESPAWN COINS
-   if (coins.length === 0) {
-     spawnCoins();
-   }
+  x += vx;
+  y += vy;
 
-   requestAnimationFrame(gameLoop);
- }
+  if (settings.smoothMovement) {
+    vx *= settings.friction;
+    vy *= settings.friction;
+  } else {
+    if (!dx) vx = 0;
+    if (!dy) vy = 0;
+  }
+
+  x = Math.max(0, Math.min(canvas.width - size, x));
+  y = Math.max(0, Math.min(canvas.height - size, y));
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = "green";
+  ctx.fillRect(x, y, size, size);
+
+  ctx.fillStyle = "gold";
+  for (let i = coins.length - 1; i >= 0; i--) {
+    const c = coins[i];
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.size, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (
+      x < c.x + c.size &&
+      x + size > c.x &&
+      y < c.y + c.size &&
+      y + size > c.y
+    ) {
+      coins.splice(i, 1);
+      score++;
+      scoreText.textContent = "Score: " + score;
+    }
+  }
+
+  if (coins.length === 0) spawnCoins();
+
+  requestAnimationFrame(gameLoop);
+}
+
+// =====================
+// START IN MENU
+// =====================
+mainMenu.style.display = "block";
